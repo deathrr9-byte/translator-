@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>LaudaLe Web</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0e0e10; color: #e6e6e6;
+         max-width: 720px; margin: 40px auto; padding: 20px; }
+  h1 { color: #ff4b4b; }
+  input, select, button { padding: 10px; margin: 4px 0; border-radius: 6px;
+                          border: 1px solid #333; background: #1a1a1d; color: #e6e6e6;
+                          font-size: 14px; }
+  button { background: #ff4b4b; color: #fff; border: none; cursor: pointer; }
+  button:hover { background: #e03e3e; }
+  label { display: block; margin-top: 12px; }
+  pre { background: #111; padding: 12px; border-radius: 6px; max-height: 300px;
+        overflow: auto; font-size: 12px; direction: ltr; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .status { margin-top: 16px; padding: 8px; border-radius: 6px; }
+  .status.running { background: #2a3a1e; color: #a3e635; }
+  .status.finished { background: #1e3a2a; color: #4ade80; }
+  .status.failed, .status.error { background: #3a1e1e; color: #f87171; }
+</style>
+</head>
+<body>
+<h1>☠ LaudaLe Web</h1>
+
+<label>رقم الهدف (يبدأ بـ +)</label>
+<input id="target" placeholder="+967xxxxxxxxx">
+
+<label>الفئة</label>
+<select id="category">
+  <option value="mix">mix (كل النقاط — 212)</option>
+  <option value="whatsapp">whatsapp (11 نقطة)</option>
+  <option value="sms">sms</option>
+  <option value="call">call</option>
+  <option value="email">email</option>
+</select>
+
+<div class="row">
+  <div>
+    <label>workers (1–64)</label>
+    <input id="workers" type="number" value="32" min="1" max="64">
+  </div>
+  <div>
+    <label>المدة (ثانية)</label>
+    <input id="duration" type="number" value="120" min="10" max="600">
+  </div>
+</div>
+
+<button onclick="startFlood()">🚀 تشغيل</button>
+
+<div id="status"></div>
+<pre id="log"></pre>
+
+<script>
+let currentJob = null;
+
+async function startFlood() {
+  const body = {
+    target: document.getElementById("target").value,
+    category: document.getElementById("category").value,
+    workers: parseInt(document.getElementById("workers").value, 10),
+    duration: parseInt(document.getElementById("duration").value, 10),
+  };
+  const r = await fetch("/api/flood", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  const j = await r.json();
+  if (j.error) { alert(j.error); return; }
+  currentJob = j.job_id;
+  poll();
+}
+
+async function poll() {
+  if (!currentJob) return;
+  const r = await fetch("/api/job/" + currentJob);
+  const j = await r.json();
+  const s = document.getElementById("status");
+  s.className = "status " + j.status;
+  s.textContent = `الحالة: ${j.status}  |  مضى: ${j.elapsed}s  |  job: ${currentJob}`;
+  document.getElementById("log").textContent = j.log.join("\n");
+  if (j.status === "running" || j.status === "queued") setTimeout(poll, 2000);
+}
+
+document.getElementById("target").focus();
+</script>
+</body>
+</html>
