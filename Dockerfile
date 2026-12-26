@@ -7,13 +7,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl ca-certificates python3 python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
-# تثبيت LaudaLe (يتكيف مع المعمارية تلقائيًا)
+# تثبيت LaudaLe
 RUN curl -fsSL https://raw.githubusercontent.com/Anon4You/LaudaLe/main/install.sh | sh \
-    && cp /root/laudale /usr/local/bin/laudale || true \
-    && chmod +x /usr/local/bin/laudale \
-    && /usr/local/bin/laudale --version || true
+    && (cp /root/laudale /usr/local/bin/laudale 2>/dev/null || true) \
+    && (cp ./laudale /usr/local/bin/laudale 2>/dev/null || true) \
+    && chmod +x /usr/local/bin/laudale 2>/dev/null || true
 
-# بديل: نزّل الـbinary مباشرة لو الـinstall.sh فشل
+# بديل: تنزيل الـbinary مباشرة لو فشل السكربت
 RUN test -f /usr/local/bin/laudale || ( \
     ARCH=$(uname -m) \
     && case "$ARCH" in \
@@ -32,4 +32,4 @@ COPY app.py .
 COPY templates ./templates
 
 EXPOSE 5000
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--timeout", "900", "app:app"]
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 2 --timeout 900 app:app"]
